@@ -1,6 +1,7 @@
 use super::AppState;
 use crate::error::Error;
 use crate::terminal::Tab;
+use rio_vt::event::Msg;
 use winit::event_loop::ActiveEventLoop;
 
 impl AppState {
@@ -26,6 +27,11 @@ impl AppState {
             return;
         }
         let was_active = idx == self.active;
+        // Tell the PTY reader thread to shut down so it hangs up and reaps
+        // the child; dropping the tab alone would leave both running, since
+        // the machine holds its own channel sender and never sees a close.
+        // Harmless when the child already exited on its own.
+        let _ = self.tabs[idx].pty.channel.send(Msg::Shutdown);
         self.tabs.remove(idx);
         if self.tabs.is_empty() {
             self.active = 0;
