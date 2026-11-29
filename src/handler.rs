@@ -301,7 +301,11 @@ impl ApplicationHandler for Uterm {
                             } else if let Some(tab) = st.tabs.get(st.active) {
                                 // No application grabbed the mouse: scroll the
                                 // viewport ourselves instead of reporting nothing.
-                                tab.terminal.lock().scroll_display(Scroll::Delta(lines));
+                                // One line per iteration, matching the wheel
+                                // reports the reporting path sends.
+                                tab.terminal
+                                    .lock()
+                                    .scroll_display(Scroll::Delta(lines.signum()));
                             }
                         }
                         if !report {
