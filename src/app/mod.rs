@@ -358,7 +358,14 @@ impl AppState {
         self.preset_index = (self.preset_index as i32 + direction).rem_euclid(len) as usize;
         self.set_resize_lock(false);
         let (cols, rows) = PRESET_SIZES[self.preset_index];
-        self.request_grid_size(cols, rows)
+        self.request_grid_size(cols, rows)?;
+        // An explicit size change means "show me the live screen": rio-vt
+        // otherwise keeps a scrolled-up viewport pinned while new output
+        // accumulates in history.
+        for tab in &self.tabs {
+            tab.terminal.lock().scroll_display(Scroll::Bottom);
+        }
+        Ok(())
     }
 
     pub(crate) fn show_resize_overlay(&mut self, event_loop: &dyn ActiveEventLoop) {

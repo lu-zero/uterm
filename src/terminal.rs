@@ -158,6 +158,51 @@ mod tests {
     use super::*;
 
     #[test]
+    fn viewport_pinning_and_return_to_bottom() {
+        use rio_vt::ansi::CursorShape;
+        use rio_vt::crosswords::Crosswords;
+        use rio_vt::event::{VoidListener, WindowId};
+
+        let mut term = Crosswords::new(
+            size(80, 50, 10, 20),
+            CursorShape::Block,
+            VoidListener,
+            WindowId::from(0),
+            0,
+            10_000,
+        );
+        for step in 0..60 {
+            if step > 0 {
+                term.scroll_up_relative(rio_vt::crosswords::pos::Line(0), 1);
+            }
+            term.write_at_cursor('x');
+        }
+        assert_eq!(term.display_offset(), 0);
+        term.resize(size(80, 24, 10, 20));
+        assert_eq!(term.display_offset(), 0, "resize pins the view");
+        for _ in 60..70 {
+            term.scroll_up_relative(rio_vt::crosswords::pos::Line(0), 1);
+            term.write_at_cursor('x');
+        }
+        assert_eq!(term.display_offset(), 0, "new output leaves the bottom");
+
+        // rio-vt pins a scrolled-up viewport while output arrives; returning
+        // to the bottom is an explicit action.
+        term.scroll_display(rio_vt::crosswords::grid::Scroll::Delta(20));
+        for _ in 70..80 {
+            term.scroll_up_relative(rio_vt::crosswords::pos::Line(0), 1);
+            term.write_at_cursor('x');
+        }
+        assert!(term.display_offset() > 0, "a scrolled view stays pinned");
+        term.scroll_display(rio_vt::crosswords::grid::Scroll::Bottom);
+        assert_eq!(
+            term.display_offset(),
+            0,
+            "returning to the bottom follows output"
+        );
+    }
+
+    #[test]
     fn child_gets_a_usable_term() {
         let env = child_env();
         assert!(env
