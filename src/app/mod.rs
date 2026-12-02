@@ -144,6 +144,8 @@ pub(crate) struct AppState {
     pub(crate) window_args: Vec<String>,
     /// Point size from the config, before DPI scaling.
     pub(crate) font_size: f32,
+    /// Start new tabs in the active tab's directory.
+    pub(crate) inherit_cwd: bool,
     /// Which modifier Page keys use to scroll the viewport.
     pub(crate) scrollback_modifier: ScrollModifier,
     pub(crate) cell_w: usize,
@@ -183,6 +185,7 @@ impl AppState {
         clipboard: SystemClipboard,
         face: Face,
         font_size: f32,
+        inherit_cwd: bool,
         scrollback_modifier: ScrollModifier,
         window_args: Vec<String>,
     ) -> Result<Self, Error> {
@@ -205,6 +208,7 @@ impl AppState {
             cell_rects: Vec::new(),
             window_args,
             font_size,
+            inherit_cwd,
             scrollback_modifier,
             cell_w,
             cell_h,

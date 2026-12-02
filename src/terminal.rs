@@ -25,6 +25,18 @@ pub(crate) struct Tab {
     pub(crate) title: String,
     pub(crate) terminal: Arc<FairMutex<Crosswords<Listener>>>,
     pub(crate) pty: PtyHandle,
+    /// PTY master fd and shell pid, for the foreground process's directory.
+    foreground: Option<(i32, u32)>,
+}
+
+#[cfg(not(windows))]
+fn foreground_identity(pty: &rio_vt::teletypewriter::Pty) -> Option<(i32, u32)> {
+    Some((***pty, *pty.child.pid as u32))
+}
+
+#[cfg(windows)]
+fn foreground_identity(_: &rio_vt::teletypewriter::Pty) -> Option<(i32, u32)> {
+    None
 }
 
 /// Columns and rows accepted by the PTY winsize and by `rio-vt`.
@@ -74,6 +86,7 @@ fn child_env() -> Vec<(String, String)> {
 }
 
 impl Tab {
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         id: usize,
         cols: usize,
@@ -82,6 +95,7 @@ impl Tab {
         cell_h: usize,
         listener: Listener,
         command: &[String],
+        cwd: Option<&str>,
     ) -> Result<Self, Error> {
         let (cols_u16, rows_u16) = checked_grid(cols, rows)?;
         let cols = usize::from(cols_u16);
@@ -94,9 +108,11 @@ impl Tab {
             id,
             10_000,
         )));
-        let cwd = std::env::current_dir()
-            .ok()
-            .map(|p| p.to_string_lossy().into_owned());
+        let cwd = cwd.map(str::to_owned).or_else(|| {
+            std::env::current_dir()
+                .ok()
+                .map(|p| p.to_string_lossy().into_owned())
+        });
         let (program, args) = match command.split_first() {
             Some((program, args)) => (Some(program.as_str()), args.to_vec()),
             None => (None, Vec::new()),
@@ -111,6 +127,7 @@ impl Tab {
             winsize_px(cols_u16, cell_w),
             winsize_px(rows_u16, cell_h),
         )?;
+        let foreground = foreground_identity(&pty);
         let machine = Machine::new(terminal.clone(), pty, listener, WindowId::from(0), id)
             .map_err(Error::Machine)?;
         let channel = machine.channel();
@@ -123,7 +140,27 @@ impl Tab {
                 channel,
                 _thread: thread,
             },
+            foreground,
         })
+    }
+
+    /// The shell's directory: OSC 7 when reported (already host-checked by
+    /// rio-vt), otherwise the OS's view of the foreground process.
+    pub(crate) fn cwd(&self) -> Option<String> {
+        let reported = {
+            let term = self.terminal.lock();
+            term.current_directory.clone()
+        };
+        if let Some(dir) = reported {
+            return Some(dir.to_string_lossy().into_owned());
+        }
+        #[cfg(not(windows))]
+        if let Some((fd, pid)) = self.foreground {
+            return rio_vt::teletypewriter::foreground_process_path(fd, pid)
+                .ok()
+                .map(|path| path.to_string_lossy().into_owned());
+        }
+        None
     }
 
     pub(crate) fn resize(

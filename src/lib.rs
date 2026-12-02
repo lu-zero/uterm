@@ -56,6 +56,7 @@ pub fn run() -> Result<(), Error> {
         geometry,
         face,
         font_size,
+        inherit_cwd,
         scrollback_modifier,
         command,
     } = config::load(config.as_deref(), profile.as_deref(), geometry, command)?;
@@ -76,6 +77,7 @@ pub fn run() -> Result<(), Error> {
         geometry,
         face: Some(face),
         font_size,
+        inherit_cwd,
         scrollback_modifier,
         command,
         error: error.clone(),

@@ -15,6 +15,10 @@
 #
 # font_size = 14
 
+# New tabs start in the active tab's directory (shell-reported OSC 7, or
+# the foreground process's directory). Set false to use the startup dir.
+# inherit_cwd = true
+
 # Which modifier makes PageUp/PageDown scroll the viewport: "shift",
 # "ctrl+shift" or "both" (the default). "shift" alone is the xterm-modified
 # key an application would otherwise receive as CSI 5;2~ / CSI 6;2~.

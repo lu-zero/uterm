@@ -29,6 +29,7 @@ pub(crate) struct Uterm {
     pub(crate) geometry: Option<StartupGeometry>,
     pub(crate) face: Option<Face>,
     pub(crate) font_size: f32,
+    pub(crate) inherit_cwd: bool,
     pub(crate) scrollback_modifier: ScrollModifier,
     pub(crate) command: Vec<String>,
     /// Shared with `run` because `run_app` takes the handler by value.
@@ -78,6 +79,7 @@ impl Uterm {
             clipboard,
             face,
             self.font_size,
+            self.inherit_cwd,
             self.scrollback_modifier,
             window_args,
         )?;
@@ -97,6 +99,7 @@ impl Uterm {
             st.cell_h,
             st.listener.clone(),
             &command,
+            None,
         )?;
         st.tabs.push(first);
 

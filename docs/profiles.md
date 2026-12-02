@@ -56,6 +56,14 @@ tiers and installed system fonts.
 A custom profile may pick a name that has no built-in size; it then uses the
 default window size unless it sets `geometry`. An unknown name is an error.
 
+## New tab directory
+
+The top-level `inherit_cwd` key (default `true`) makes a new tab start in the
+active tab's working directory: the directory reported by the shell via OSC 7
+(host-checked by rio-vt, so `ssh` sessions do not leak remote paths), or,
+failing that, the OS's view of the foreground process's directory. Set it to
+`false` to keep starting new tabs in uterm's startup directory.
+
 ## Scrollback modifier
 
 The top-level `scrollback_modifier` key selects which modifier PageUp and

@@ -33,6 +33,8 @@ struct ConfigFile {
     #[serde(default)]
     font_size: Option<f32>,
     #[serde(default)]
+    inherit_cwd: Option<bool>,
+    #[serde(default)]
     scrollback_modifier: Option<String>,
     #[serde(default)]
     profiles: BTreeMap<String, ProfileFile>,
@@ -68,6 +70,7 @@ enum FontSource {
 struct ParsedConfig {
     fonts: Vec<FontSource>,
     font_size: Option<f32>,
+    inherit_cwd: Option<bool>,
     scrollback_modifier: ScrollModifier,
     profiles: BTreeMap<String, ParsedProfile>,
 }
@@ -87,6 +90,7 @@ pub(crate) struct Session {
     pub(crate) face: term_atlas::Face,
     pub(crate) geometry: Option<StartupGeometry>,
     pub(crate) font_size: f32,
+    pub(crate) inherit_cwd: bool,
     pub(crate) scrollback_modifier: ScrollModifier,
     /// Program and arguments, or empty for the default login shell.
     pub(crate) command: Vec<String>,
@@ -106,6 +110,7 @@ pub(crate) fn load(
         face,
         geometry,
         font_size,
+        inherit_cwd: parsed.inherit_cwd.unwrap_or(true),
         scrollback_modifier: parsed.scrollback_modifier,
         command,
     })
@@ -199,6 +204,7 @@ fn parse_config(text: &str, config_dir: &Path) -> Result<ParsedConfig, Error> {
     Ok(ParsedConfig {
         fonts,
         font_size,
+        inherit_cwd: file.inherit_cwd,
         scrollback_modifier,
         profiles,
     })
@@ -394,6 +400,20 @@ mod tests {
             Err(err) => err,
         };
         assert!(err.to_string().contains("scrollback_modifier"), "{err}");
+    }
+
+    #[test]
+    fn inherit_cwd_defaults_on_and_can_be_disabled() {
+        let load_with = |text: &str| {
+            let path = std::env::temp_dir().join("uterm-inherit-cwd-config");
+            std::fs::write(&path, text).unwrap();
+            let session = load(Some(&path), None, None, Vec::new()).unwrap();
+            let _ = std::fs::remove_file(&path);
+            session.inherit_cwd
+        };
+        assert!(load_with("# nothing\n"));
+        assert!(load_with("inherit_cwd = true\n"));
+        assert!(!load_with("inherit_cwd = false\n"));
     }
 
     #[test]

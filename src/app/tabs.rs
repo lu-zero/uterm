@@ -53,8 +53,22 @@ impl AppState {
         let listener = self.listener.clone();
         let id = self.next_tab_id;
         // A startup command belongs to the initial tab only; new tabs run the
-        // default shell.
-        let tab = Tab::new(id, cols, rows, self.cell_w, self.cell_h, listener, &[])?;
+        // default shell, in the active tab's directory when inheriting.
+        let cwd = self
+            .inherit_cwd
+            .then(|| self.tabs.get(self.active).and_then(Tab::cwd))
+            .flatten()
+            .filter(|dir| std::path::Path::new(dir).is_dir());
+        let tab = Tab::new(
+            id,
+            cols,
+            rows,
+            self.cell_w,
+            self.cell_h,
+            listener,
+            &[],
+            cwd.as_deref(),
+        )?;
         self.next_tab_id += 1;
         self.tabs.push(tab);
         self.select_tab(self.tabs.len() - 1);
