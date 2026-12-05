@@ -317,8 +317,20 @@ impl ApplicationHandler for Uterm {
                     }
                 }
             }
-            WindowEvent::KeyboardInput { event: k, .. } => {
+            WindowEvent::KeyboardInput {
+                event: k,
+                is_synthetic,
+                ..
+            } => {
                 if k.state != ElementState::Pressed {
+                    return;
+                }
+                // X11 and Windows replay every key still held when focus
+                // returns, and mark that replay `is_synthetic`. Alt+Tab is
+                // such a replay of Tab, so it must not reach the child.
+                // Real presses and repeats are not synthetic. The matching
+                // synthetic releases on focus loss are already dropped above.
+                if is_synthetic {
                     return;
                 }
                 let mods = st.modifiers.state();
