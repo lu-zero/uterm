@@ -332,13 +332,17 @@ impl AppState {
     }
 
     /// Spawn a fresh, independent uterm window/process with the same CLI
-    /// options but no startup command, so it opens a shell.
+    /// options but no startup command, so it opens a shell. Like new tabs,
+    /// it starts in the active tab's directory when inheriting.
     pub(crate) fn spawn_new_window(&self) {
         let Ok(exe) = std::env::current_exe() else {
             return;
         };
         let mut cmd = std::process::Command::new(exe);
         cmd.args(&self.window_args);
+        if let Some(dir) = self.inherited_cwd() {
+            cmd.current_dir(dir);
+        }
         if let Err(err) = cmd.spawn() {
             eprintln!("uterm: failed to spawn a new window: {err}");
         }

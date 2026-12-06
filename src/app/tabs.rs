@@ -48,17 +48,22 @@ impl AppState {
         self.sync_window_title();
     }
 
+    /// The directory new tabs and windows start in when inheriting: the
+    /// active tab's directory, if it still exists.
+    pub(crate) fn inherited_cwd(&self) -> Option<String> {
+        self.inherit_cwd
+            .then(|| self.tabs.get(self.active).and_then(Tab::cwd))
+            .flatten()
+            .filter(|dir| std::path::Path::new(dir).is_dir())
+    }
+
     pub(crate) fn new_tab(&mut self) -> Result<(), Error> {
         let (cols, rows) = self.grid_dims();
         let listener = self.listener.clone();
         let id = self.next_tab_id;
         // A startup command belongs to the initial tab only; new tabs run the
         // default shell, in the active tab's directory when inheriting.
-        let cwd = self
-            .inherit_cwd
-            .then(|| self.tabs.get(self.active).and_then(Tab::cwd))
-            .flatten()
-            .filter(|dir| std::path::Path::new(dir).is_dir());
+        let cwd = self.inherited_cwd();
         let tab = Tab::new(
             id,
             cols,
